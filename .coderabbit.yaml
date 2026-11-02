@@ -1,0 +1,26 @@
+language: pt-PT
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  request_changes_workflow: false
+  auto_review:
+    enabled: true
+    base_branches: ["main"]
+  path_instructions:
+    - path: "src/prompts.js"
+      instructions: "O texto ensina o Claude a produzir JSON lido por shapes.js e project.js. Se um campo mudar aqui, tem de mudar no leitor, no EXEMPLO_PROJETO e nos testes."
+    - path: "src/{shapes,project}.js"
+      instructions: "Ver o contrato com prompts.js. Os erros para o utilizador são em português de Portugal e dizem que peça e que campo falhou."
+    - path: "src/{historico,sync,oficina}.js"
+      instructions: "Chaves do localStorage e formato das entradas não podem mudar sem migração: o utilizador perderia dados. Manter a leitura das entradas antigas."
+    - path: "worker/**"
+      instructions: "Repositório público: nunca chaves, tokens ou dados pessoais. Segredos só via wrangler secret. Cuidado com o limite de 50 pedidos ao GitHub por pedido ao Worker (plano grátis)."
+    - path: "src/**"
+      instructions: "Sem CDN nem pedidos de rede fora do Worker. Texto visível em português de Portugal. Unidades em mm."
+    - path: ".github/**"
+      instructions: "Ações fixadas por SHA, permissões mínimas por job, sem segredos em texto."
+  path_filters:
+    - "!dist/**"
+    - "!node_modules/**"
+    - "!package-lock.json"
