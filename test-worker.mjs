@@ -148,6 +148,22 @@ ok(B.perfil?.ferramentas === 'serra circular, tupia', 'e chega ao telemóvel');
 const L = await sincronizar(W, 'chavepai', { hist: [], perfil: perfilNovo, perfilAtualizado: 3000, conhecidos: A.conhecidos }, viaWorker);
 ok(H.ordenados(L.hist).length === 2 && L.hist.some((e) => e.projeto), 'browser limpo: volta tudo do online');
 
+// ---------- o que nunca vai na cópia online ----------
+for (const path of ['medidas.json', 'prefs.json', 'temporizadores.json', 'historico/abcd.stl', 'pecas/abcd.stl']) {
+  r = await pedir('POST', '/gravar', { corpo: { ficheiros: [{ path, conteudo: {} }] } });
+  ok(r.status === 400, `o Worker recusa ${path}`);
+}
+const enviados = [];
+const espia = (url, o) => { if (url.endsWith('/gravar')) enviados.push(...JSON.parse(o.body).ficheiros.map((f) => f.path)); return viaWorker(url, o); };
+let muitos = [];
+for (let i = 0; i < 45; i++) muitos = H.registarPedido(muitos, { modo: 'outro', texto: 'n' + i, pedido: '' }, 5000 + i).lista;
+antes = gh.chamadas;
+await sincronizar(W, 'chavepai', { hist: muitos, perfil: perfilNovo, perfilAtualizado: 9000, conhecidos: L.conhecidos, medidas: [{ id: 'm1' }], prefs: { animacoes: false } }, espia);
+ok(enviados.length === 46 && enviados.every((p) => /^(perfil|(historico|projetos)\/[a-z0-9]+)\.json$/.test(p)), 'a página só envia histórico, projetos e equipamento');
+ok(gh.chamadas - antes <= 15, `46 ficheiros num só commit (${gh.chamadas - antes} pedidos ao GitHub)`);
+r = await pedir('POST', '/ler', { corpo: { shas: Array(41).fill('a'.repeat(40)) } });
+ok(r.status === 400, 'ler mais de 40 de uma vez: 400');
+
 // ---------- fotos: o Gemini descreve ----------
 const foto = (n) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('foto' + n)]).toString('base64'); // começa por /9j/
 const envG = { ...env, GEMINI_API_KEY: 'chavegemini' };

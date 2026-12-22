@@ -6,6 +6,20 @@ import { paraFicheiros } from './src/sync.js';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; };
 
+const CHAVES_GRAVADAS = [
+  'c|Tábua 45×45 mm|perna|425|0',
+  'c|Tábua 90×20 mm|travessa comprida|830|0',
+  'c|Tábua 90×20 mm|travessa curta|380|1',
+  'c|Tábua 30×20 mm|apoio da prateleira|380|0',
+  'p|tampo|1000x550x25',
+  'p|prateleira|830x380x18',
+  'b|Tábua 45×45 mm',
+  'b|Tábua 90×20 mm',
+  'b|Tábua 30×20 mm',
+  'b|placa|tampo|1000x550x25',
+  'b|placa|prateleira|830x380x18',
+  'b|f|Parafuso 4×50 mm',
+];
 const l = listasOficina(P.EXEMPLO_PROJETO);
 const linhas = l.cortar.flatMap((g) => g.itens);
 ok(l.nome === 'Mesa de centro' && l.medidas.map(Math.round).join('×') === '1000×550×450' && l.madeira === 'pinho', 'nome, medidas e madeira');
@@ -29,6 +43,9 @@ L = H.marcarOficina(L, id, 'cortar', linhas[0].chave, false, 1400);
 ok(progresso(linhas, L[0].oficina.cortar).feitos === 1, 'desfazer um risco');
 ok(H.juntar([e], L).find((x) => x.id === id).atualizado === 1400, 'o mais recente ganha ao juntar');
 ok(paraFicheiros(L)[`historico/${id}.json`].oficina.cortar[linhas[1].chave] === true, 'o que foi riscado vai na cópia online');
+
+// chaves gravadas nos aparelhos: se uma mudar, o que o pai já riscou perde-se. Não atualizar esta lista sem migrar.
+ok([...linhas, ...l.comprar].map((i) => i.chave).join('\n') === CHAVES_GRAVADAS.join('\n'), 'chaves das linhas iguais às já gravadas nos aparelhos');
 
 console.log(fails ? `\n${fails} falha(s)` : '\nTudo OK');
 process.exit(fails ? 1 : 0);
