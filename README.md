@@ -38,7 +38,7 @@ npm run build   # gera dist/index.html (ficheiro único)
 ## Versões e publicação
 
 - O ramo `main` é o que está publicado. Cada push a `main` corre os testes e, se passarem, publica.
-- Para experimentar, trabalhar no ramo `dev` (os testes correm, não publica) e passar para `main` quando estiver bom.
-- Voltar atrás: `git revert <commit>` e push; ou voltar a um marco, ex.: `v1.0.0`.
+- Para experimentar, trabalhar no ramo `dev` (os testes correm, não publica) e passar para `main` por pull request quando estiver bom.
+- Voltar atrás: `git revert <commit>` em `dev` e pull request para `main`; ou voltar a um marco, ex.: `v1.0.0`.
 
 Licença MIT.
