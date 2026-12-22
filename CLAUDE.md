@@ -8,7 +8,7 @@ App web estática para marcenaria e impressão 3D, com um Cloudflare Worker para
 
 ## Regras do projeto
 - Tudo o que o utilizador vê: português de Portugal, direto, sem enchimento.
-- **Propor antes de alterar o visual ou o fluxo** e esperar confirmação do Leston. Só avançar sem perguntar em correções de erros.
+- **Propor antes de alterar o visual ou o fluxo** e esperar confirmação do Leston. O resto (correções de erros, testes, documentação, código que não muda o ecrã) avança sem perguntar.
 - Repositório público: nunca pôr chaves de API, tokens ou dados pessoais. Os segredos ficam só no Worker (`wrangler secret put`).
 - A saída é **um único `dist/index.html`**, com fontes e bibliotecas embutidas. Sem CDN. A página tem de funcionar sem internet; o que usa rede é um extra.
 - Unidades em **mm**. Eixos: X = largura (esquerda→direita), Y = profundidade (frente→trás), Z = altura (Z para cima, chão em Z=0).
@@ -76,7 +76,7 @@ A página só fala com o **Worker da Garagem** (`WORKER_URL`), e só para os uso
 - **Modo oficina** (`#oficina=<id>`, também no computador): Cortar / Comprar / Montar. Tocar numa linha de Cortar risca-a (fica em `oficina` na entrada e vai na cópia online); o riscado desce para o fim do grupo.
 - **Comprar** é a lista de compras do projeto: cada toque passa a linha por *por comprar → já tenho → comprado → por comprar* (`oficina.tenho` e `oficina.comprar`; as entradas antigas, só com `comprar`, leem-se como comprado). Por baixo, **Juntar à lista** (botões de lixa, cola, verniz… e campo "Outra coisa" → `oficina.extras`, linhas com chave `x|…`) e **Partilhar a lista** (partilha do telemóvel, ou copia; leva só o que ainda falta). Montar mostra a `resposta` guardada. Ecrã sempre ligado (Wake Lock) enquanto está aberto.
 - As chaves das linhas (`oficina.js`) não dependem do comprimento da tábua: mudar a tábua em Cortes não perde o que foi riscado. Não as mudar sem migrar.
-- Sem modo offline: há sempre internet na garagem (decisão do Leston). Mantém-se o ficheiro único.
+- Sem service worker: depois de aberta, a página funciona sem internet, mas para a abrir no telemóvel é preciso rede (há sempre internet na garagem). Mantém-se o ficheiro único.
 - `.so-pc` esconde coisas no telemóvel (ex.: "Ver em 3D" e a cópia de segurança no Histórico, o Ctrl+V e o "Ir para Ver projeto" no Pedir); `.so-tel` mostra só no telemóvel. As regras do menu de cima são `#tabs`, não `nav` (a barra também é um `nav`).
 
 ## Ferramentas (separador **Ferramentas**)
