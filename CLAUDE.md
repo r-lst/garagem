@@ -22,8 +22,8 @@ App web estática para marcenaria e impressão 3D, com um Cloudflare Worker para
 - Não commitar `node_modules/` nem `dist/` (já estão no `.gitignore`).
 
 ## Aspeto (Blueprint)
-- **Só o Blueprint escuro, para já** (decisão do Leston; sem botão de tema). O Blueprint claro (papel de planta) continua no CSS em `:root`, sem uso. Tudo por variáveis CSS em `:root` e `:root[data-tema="escuro"]` (`style.css`); não pôr cores fixas fora das variáveis. O tema aplica-se por um script no `<head>`, para não piscar.
-- Laranja: `--accent` (#C2571A) só em detalhes grandes (contornos, brilho, ícones); texto pequeno usa `--accent-t` (#9B4211) e botões `--accent-b` (#B34E12), porque o #C2571A não chega a 4,5:1.
+- **Só o Blueprint escuro, para já** (decisão do Leston; sem botão de tema). O Blueprint claro (papel de planta) continua no CSS em `:root`, sem uso. Tudo por variáveis CSS em `:root` e `:root[data-tema="escuro"]` (`style.css`); não pôr cores fixas fora das variáveis. O tema está fixo no `<html data-tema="escuro">` (`template.html`); o script no `<head>` só aplica o interruptor Animações, para não piscar.
+- Laranja: `--accent` só em detalhes grandes (contornos, brilho, ícones); texto pequeno usa `--accent-t` e botões `--accent-b`, com `--on-accent` no texto do botão. No escuro os três são #F28C3C; no claro são #C2571A, #9B4211 e #B34E12, porque aí o #C2571A não chega a 4,5:1.
 - Mínimos: texto 18 px (≥ .95rem), alvos 48 px, foco `:focus-visible`, animações < 300 ms, nada a piscar. `prefers-reduced-motion` e o interruptor Animações (Equipamento → Aspeto, `data-anim="off"`) desligam todo o movimento.
 - Superfícies interativas (`.cartao`, `.tile`, `.hist-item`, `.cont-cartao`, `.of-linha`): brilho que segue o rato, linha de luz no topo, contorno laranja e ícone animado no hover/foco (variáveis `--mx --my --rx --ry`, JS delegado em `main.js`, só com rato). Inclinação só em `.cartao` e `.tile`. O ícone de cada tipo anima pela classe `i-<nome>` que o `icon()` põe no SVG: ao criar um ícone novo, acrescentar a regra em `style.css`.
 - Blocos, passos e tipos de trabalho entram com fade e subida escalonados; cada separador abre com um título com ícone (`.titulo-tab`).
@@ -33,7 +33,7 @@ App web estática para marcenaria e impressão 3D, com um Cloudflare Worker para
 | Ficheiro | Faz |
 |---|---|
 | `main.js` | Interface: navegação (menu de cima; barra em baixo no telemóvel), os separadores, modo oficina, visualizadores 3D, ligação a tudo o resto |
-| `template.html`, `style.css`, `icons.js` | Página, estilo (tons madeira/papel, fontes Zilla Slab e Atkinson Hyperlegible), ícones |
+| `template.html`, `style.css`, `icons.js` | Página, estilo (Blueprint, fontes Zilla Slab e Atkinson Hyperlegible), ícones |
 | `geo.js` | Operações sobre malhas STL: furos, cortes, base, escala, espelho, rodar, estatísticas, caber no volume de impressão |
 | `shapes.js` | Peça 3D a partir de JSON do Claude (formas `add`/`sub`) e geradores simples (caixa, tampa, tubo, suporte em L, placa) |
 | `project.js` | Projeto de madeira: lê o JSON, cria a geometria, deteta peças soltas, calcula a lista de cortes |
@@ -57,7 +57,7 @@ A página só fala com o **Worker da Garagem** (`WORKER_URL`), e só para os uso
 | Cópia online | `GET /lista`, `POST /ler`, `POST /gravar` | histórico (pedidos, textos, projetos) e equipamento | só com uma chave ligada no aparelho (link `#k=` ou Equipamento) |
 | Descrever fotos | `POST /descrever` | texto do pedido, zona e 1 a 3 fotos (JPEG ~1280 px) → Worker → Google (Gemini) | só ao carregar em **Descrever as fotos**, numa reparação, com chave ligada |
 
-- Worker `api-github-garagem-dados`; guarda no repositório **privado** `r-lst/garagem-dados`: `perfil.json`, `historico/<id>.json`, `projetos/<id>.json` (mais tarde `fotos/<id-projeto>/<n>.jpg`). Detalhes em `worker/LEIA-ME.md`.
+- Worker `api-github-garagem-dados`; guarda no repositório **privado** `r-lst/garagem-dados`: `perfil.json`, `historico/<id>.json`, `projetos/<id>.json`, `fotos/<id-do-pedido>/<n>.jpg`. Detalhes em `worker/LEIA-ME.md`.
 - Segredos do Worker: `GITHUB_TOKEN`, `GITHUB_REPO`, `PAI_KEY`, `ADMIN_KEY`, `GEMINI_API_KEY`. A página só conhece a chave do aparelho. `PAI_KEY` lê e grava; `ADMIN_KEY` também apaga ficheiros.
 - `/descrever`: o Gemini **só descreve** (marca, modelo, estado visível); o conselho é do Claude. O Worker tenta `GEMINI_MODELOS` por ordem (por omissão `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.1-flash-lite`; secret opcional para mudar) e passa ao seguinte em 429, erro 5xx, modelo inexistente (404/400) ou resposta vazia. Os nomes vêm da documentação da Google (aistudio.google.com/docs/models). Usa `generateContent` (a Google diz que continua totalmente suportado; a documentação nova usa `/interactions`). O Worker não descodifica as fotos (CPU do plano grátis): passa o base64 ao Gemini e ao GitHub (`POST /git/blobs`, um só commit), em `fotos/<id-do-pedido>/<n>.jpg`. A sincronização ignora `fotos/`. No plano grátis do Gemini a Google pode usar o que recebe para melhorar os produtos: a página avisa numa linha (sem pessoas nem documentos). Quota grátis (AI Studio): 3.8 Flash 5/min e 20/dia; 3.1 Flash Lite 15/min e 500/dia.
 - Plano grátis: 50 pedidos ao GitHub por pedido ao Worker. Por isso a gravação é um só commit (5 pedidos) e a leitura vai em lotes de 40. Não trocar por um pedido por ficheiro.
@@ -81,14 +81,14 @@ A página só fala com o **Worker da Garagem** (`WORKER_URL`), e só para os uso
 
 ## Ferramentas (separador **Ferramentas**)
 Menu de cartões (`#ferramentas`); cada ferramenta tem a sua página com "voltar" (`#cortes`, `#temporizador`, `#medidas`, `#tinta`, `#madeiras`). Tudo **offline**, sem Worker. A lógica está em `ferramentas.js` (testada em `test-ferramentas.mjs`).
-- **Cortes de madeira**: o que já havia.
+- **Cortes de madeira**: quantas tábuas comprar e como cortar cada uma (`cuts.js`), com a folha para imprimir (`folha.js`).
 - **Temporizador**: tempos habituais (cola, verniz, tinta…) e "Outro tempo". Guarda a hora a que acaba (`fim`), por isso aguenta a página em segundo plano; ao voltar mostra "Acabou". Toca (3 apitos) e vibra só com a página aberta: sem service worker nem notificações, de propósito (não pedir permissões ao pai). Os tempos são os habituais, a embalagem manda.
 - **Caderno de medidas**: nome + medida (texto livre, ex. "810 × 2040 mm") + nota. No Novo pedido, passo 2, os botões "Juntar uma medida do caderno" põem a linha no texto.
 - **Tinta, verniz e cola**: área (cm) × peças × lados × demãos ÷ rendimento, com 10% de margem, e sugere a embalagem. O rendimento é editável. A cola conta uma só camada.
 - **Guia de madeiras**: lista fixa em `MADEIRAS` (maciças e placas), com filtros. Texto curto: serve para quê e o que ter em conta.
 
 ## Reparações
-- Tipo `reparacao` no Pedir ao Claude (e cartão no Início). Passo 2: área opcional (`AREAS_REPARACAO`) e "O que se passa?". Fotos: com chave ligada, o passo 2 tem **Juntar foto** (até 3, reduzidas na página, só em memória) e o passo 3 **Descrever as fotos**; a descrição aparece numa caixa que se pode corrigir e entra no pedido (`O QUE SE VÊ NAS FOTOS`, `descrever.js`, `buildPrompt({fotos})`), e o Histórico guarda o pedido já com ela. Sem chave ou sem rede, o pedido sai sem fotos e o passo 3 lembra de as juntar na conversa do Claude.
+- Tipo `reparacao` no Novo pedido (e cartão no Início). Passo 2: área opcional (`AREAS_REPARACAO`) e "O que se passa?". Fotos: com chave ligada, o passo 2 tem **Juntar foto** (até 3, reduzidas na página, só em memória) e o passo 3 **Descrever as fotos**; a descrição aparece numa caixa que se pode corrigir e entra no pedido (`O QUE SE VÊ NAS FOTOS`, `descrever.js`, `buildPrompt({fotos})`), e o Histórico guarda o pedido já com ela. Sem chave ou sem rede, o pedido sai sem fotos e o passo 3 lembra de as juntar na conversa do Claude.
 - Pedido em `prompts.js` (`REGRAS_REPARACAO`, `FORMATO_REPARACAO`): texto, sem JSON. Até 3 causas, dificuldade, ferramentas e material, passos, quando chamar um técnico.
 - Segurança, no pedido e só no pedido: eletricidade = uma frase a lembrar o disjuntor desligado no quadro; gás = não serve para isso, é para um técnico de gás. **Sem avisos na página** e sem tom de quem fala para uma criança (decisão do Leston).
 - No Histórico: "Guardar a resposta" (o pai cola o texto do Claude), "Marcar como resolvida" / "Voltar a abrir".
@@ -133,7 +133,7 @@ npm ci
 npm test         # lógica: geometria, cortes, projetos, pedidos, histórico, Worker (GitHub simulado), folha de cortes, oficina, ferramentas
 npm run build    # gera dist/index.html
 ```
-Abrir `dist/index.html` no browser (duplo clique) e experimentar: Início; Pedir ao Claude (3 passos); Ver projeto → "Ver um exemplo"; Peça 3D → criar suporte em L, furar, cortar, guardar; criar uma placa de 280 × 40 (deve rodar para a diagonal e avisar) e uma de 400 × 300 (deve dizer que excede); Cortes; Ver projeto → "Imprimir folha de cortes" (pré-visualização de impressão: A4, preto e branco, 2 páginas no exemplo); Histórico (fazer um pedido de madeira, desenhar, "Ver em 3D", apagar, guardar/recuperar cópia); a 375 px: barra em baixo, Início → Continuar → Abrir na oficina, riscar um corte, Comprar (três toques numa linha, juntar Lixa, Partilhar), Montar → Guardar a resposta; Ferramentas → Temporizador (começar um de 5 min), Caderno de medidas (guardar uma e juntá-la num Novo pedido), Tinta, Guia de madeiras.
+Abrir `dist/index.html` no browser (duplo clique) e experimentar: Início; Novo pedido (3 passos); Ver projeto → "Ver um exemplo"; Peça 3D → criar suporte em L, furar, cortar, guardar; criar uma placa de 280 × 40 (deve rodar para a diagonal e avisar) e uma de 400 × 300 (deve dizer que excede); Ferramentas → Cortes de madeira; Ver projeto → "Imprimir folha de cortes" (pré-visualização de impressão: A4, preto e branco, 2 páginas no exemplo); Projetos (fazer um pedido de madeira, desenhar, "Ver em 3D", apagar, guardar/recuperar cópia); a 375 px: barra em baixo, Início → Continuar → Abrir na oficina, riscar um corte, Comprar (três toques numa linha, juntar Lixa, Partilhar), Montar → Guardar a resposta; Ferramentas → Temporizador (começar um de 5 min), Caderno de medidas (guardar uma e juntá-la num Novo pedido), Tinta, Guia de madeiras.
 Os testes automáticos não cobrem a interface. Depois de mexer em UI, abrir a página e verificar à mão.
 
 ## Ramos e publicação
