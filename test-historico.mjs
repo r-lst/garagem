@@ -74,5 +74,12 @@ const F = paraFicheiros(H.apagar(L, L[2].id, 2100));
 ok(F[`historico/${id1}.json`] && !('projeto' in F[`historico/${id1}.json`]) && F[`projetos/${id1}.json`].projeto.nome === 'Bancada', 'projeto vai em ficheiro à parte');
 ok(F[`historico/${L[2].id}.json`].apagado && !F[`projetos/${L[2].id}.json`], 'apagado: só a marca');
 
+// entradas antigas (antes de area, resposta e oficina): não alterar este exemplo
+const ANTIGO = '[{"id":"velho001","criado":1000,"atualizado":1000,"modo":"madeira","estado":"pedido","texto":"banco","pedido":"P","nome":"","projeto":null},{"id":"velho002","criado":900,"atualizado":950,"modo":"madeira","estado":"projeto","texto":"","pedido":"","nome":"Mesa","projeto":{"nome":"Mesa","pecas":[]}},{"id":"velho003","atualizado":800,"apagado":true}]';
+const V = H.carregar({ getItem: () => ANTIGO });
+ok(H.ordenados(V).map((e) => H.titulo(e)).join() === 'banco,Mesa', 'entradas antigas: leem-se e têm título');
+ok(H.marcarOficina(V, 'velho002', 'cortar', 'c|x', true, 2000)[1].oficina.cortar['c|x'] && H.guardarResposta(V, 'velho002', 'ok', 2000)[1].resposta === 'ok', 'entradas antigas: dá para riscar e guardar a resposta');
+ok(H.juntar(V, V).length === 3 && Object.keys(paraFicheiros(V)).length === 4, 'entradas antigas: juntam-se e vão na cópia online');
+
 console.log(fails ? `\n${fails} falha(s)` : '\nTudo OK');
 process.exit(fails ? 1 : 0);

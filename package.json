@@ -5,8 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test.mjs && node test-projeto.mjs && node test-historico.mjs && node test-worker.mjs && node test-folha.mjs && node test-oficina.mjs && node test-ferramentas.mjs",
-    "build": "node build.mjs"
+    "test": "node test.mjs && node test-projeto.mjs && node test-historico.mjs && node test-worker.mjs && node test-folha.mjs && node test-oficina.mjs && node test-ferramentas.mjs && node test-regras.mjs",
+    "build": "node build.mjs && node verificar-dist.mjs"
   },
   "engines": { "node": ">=20" },
   "dependencies": {

@@ -19,7 +19,10 @@ App web estática para marcenaria e impressão 3D, com um Cloudflare Worker para
   - `garagem_sync`: chave da cópia online, `perfilAtualizado`, `conhecidos` (sha de cada ficheiro online), hora da última sincronização
   - `garagem_medidas`: caderno de medidas (`[{id, nome, medida, nota, atualizado}]`). Vai na cópia de segurança em ficheiro; **não** vai na cópia online (ainda)
   - `garagem_temporizadores`: temporizadores a contar (`[{id, nome, fim, min}]`, `fim` em ms). Só deste aparelho
-- Não commitar `node_modules/` nem `dist/` (já estão no `.gitignore`).
+- Não commitar `node_modules/` nem `dist/` (já estão no `.gitignore`). Nunca usar `git add -f`.
+- Nunca editar `dist/` à mão: sai do `npm run build`.
+- Nunca ler ficheiros com segredos (`.env`, `worker/.dev.vars`).
+- Nunca apagar ficheiros por commitar sem o Leston confirmar.
 
 ## Aspeto (Blueprint)
 - **Só o Blueprint escuro, para já** (decisão do Leston; sem botão de tema). O Blueprint claro (papel de planta) continua no CSS em `:root`, sem uso. Tudo por variáveis CSS em `:root` e `:root[data-tema="escuro"]` (`style.css`); não pôr cores fixas fora das variáveis. O tema está fixo no `<html data-tema="escuro">` (`template.html`); o script no `<head>` só aplica o interruptor Animações, para não piscar.
@@ -130,16 +133,23 @@ Menu de cartões (`#ferramentas`); cada ferramenta tem a sua página com "voltar
 ## Como testar
 ```
 npm ci
-npm test         # lógica: geometria, cortes, projetos, pedidos, histórico, Worker (GitHub simulado), folha de cortes, oficina, ferramentas
-npm run build    # gera dist/index.html
+npm test         # lógica: geometria, cortes, projetos, pedidos, histórico, Worker (GitHub simulado), folha de cortes, oficina, ferramentas, regras do projeto
+npm run build    # gera dist/index.html e confirma que não vai buscar nada fora do ficheiro
 ```
 Abrir `dist/index.html` no browser (duplo clique) e experimentar: Início; Novo pedido (3 passos); Ver projeto → "Ver um exemplo"; Peça 3D → criar suporte em L, furar, cortar, guardar; criar uma placa de 280 × 40 (deve rodar para a diagonal e avisar) e uma de 400 × 300 (deve dizer que excede); Ferramentas → Cortes de madeira; Ver projeto → "Imprimir folha de cortes" (pré-visualização de impressão: A4, preto e branco, 2 páginas no exemplo); Projetos (fazer um pedido de madeira, desenhar, "Ver em 3D", apagar, guardar/recuperar cópia); a 375 px: barra em baixo, Início → Continuar → Abrir na oficina, riscar um corte, Comprar (três toques numa linha, juntar Lixa, Partilhar), Montar → Guardar a resposta; Ferramentas → Temporizador (começar um de 5 min), Caderno de medidas (guardar uma e juntá-la num Novo pedido), Tinta, Guia de madeiras.
 Os testes automáticos não cobrem a interface. Depois de mexer em UI, abrir a página e verificar à mão.
 
+## Regras verificadas por máquina
+- `test-regras.mjs` (no `npm test`): segredos, chaves do localStorage, uso da rede, sem service worker, ícones, folha de cortes, avisos só no pedido, contrato pedidos/leitores, o próprio hook. `verificar-dist.mjs` (no `npm run build`): ficheiro único, sem CDN.
+- Se uma falhar, corrigir o código. Mudar a lista do teste só depois de combinar com o Leston.
+- `.claude/settings.json` e `.claude/hooks/git.mjs` travam no Claude Code: force-push, push para `main`, `git add -f`, commits com segredos, ler segredos, editar `dist/`. Não valem nas threads de Projetos na nuvem: aí contam estas frases, os testes e a proteção do GitHub.
+
 ## Ramos e publicação
 - `main` é o que o pai vê. Cada push a `main` corre testes + build e, se passarem, publica no Pages.
-- Trabalhar em `dev` (corre os testes, não publica). Passar para `main` quando estiver bom.
-- Voltar atrás: `git revert <commit>` e push. Marcos estáveis com etiquetas (`v1.0.0`).
+- Trabalhar em `dev` (corre os testes, não publica).
+- Nunca fazer push direto para `main`: entra só por pull request com os testes a passar.
+- Nunca fazer force-push. Se o push for recusado: fetch e merge, ou um ramo novo.
+- Voltar atrás: `git revert <commit>` em `dev` e pull request para `main`. Marcos estáveis com etiquetas (`v1.0.0`).
 
 ## Limites conhecidos (não prometer o contrário)
 - Madeira: tábuas, varões, peças recortadas por contorno, tampos redondos, ferragens simples. Sem peças torneadas nem madeira vergada.
